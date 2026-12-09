@@ -480,3 +480,8 @@ $RECYCLE.BIN/
 
 # Vim temporary swap files
 *.swp
+
+# Test run artifacts (очищаются и создаются заново на каждом прогоне)
+PlaywrightNUnitProject.Tests/reports/
+PlaywrightNUnitProject.Tests/logs/
+PlaywrightNUnitProject.Tests/screenshots/

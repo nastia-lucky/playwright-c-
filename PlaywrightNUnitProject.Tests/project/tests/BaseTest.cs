@@ -1,0 +1,137 @@
+using AventStack.ExtentReports;
+using log4net;
+using Microsoft.Extensions.Configuration;
+using NUnit.Framework.Interfaces;
+using PlaywrightNUnitProject.project.helpers;
+
+namespace PlaywrightNUnitProject.project.tests
+{
+    /// <summary>
+    /// Новый экземпляр фикстуры на каждый тест: поля playwright/browser/page/extentTest
+    /// принадлежат только одному тесту, поэтому тесты фикстуры можно запускать параллельно.
+    /// Конфигурация одна на весь класс — она статическая и читается один раз в OneTimeSetUp.
+    /// </summary>
+    [FixtureLifeCycle(LifeCycle.InstancePerTestCase)]
+    internal abstract class BaseTest
+    {
+        private static readonly ILog log = LogManager.GetLogger(typeof(BaseTest));
+
+        protected static string projectRoot = GlobalSetup.ProjectRoot;
+
+        protected static string browserType;
+        protected static string testsiteurl;
+        protected static string env;
+
+        protected IPlaywright playwright;
+        protected IBrowser browser;
+        protected IPage page;
+        protected ExtentTest extentTest;
+
+        private static void CreateConfig()
+        {
+            string resourcesPath = Path.Combine(AppContext.BaseDirectory, "resources");
+
+            IConfiguration baseConfig = new ConfigurationBuilder()
+                .SetBasePath(resourcesPath)
+                .AddJsonFile("appsettings.json", optional: false)
+                .Build();
+
+            env = TestContext.Parameters.Get("env")
+                  ?? Environment.GetEnvironmentVariable("TEST_ENV")
+                  ?? baseConfig["AppSettings:env"]
+                  ?? "qa";
+
+            string envFile = $"appsettings.{env}.json";
+            if (!File.Exists(Path.Combine(resourcesPath, envFile)))
+            {
+                Assert.Fail($"Config file '{envFile}' not found for env '{env}'");
+            }
+
+            IConfiguration configuration = new ConfigurationBuilder()
+                .SetBasePath(resourcesPath)
+                .AddJsonFile("appsettings.json", optional: false)
+                .AddJsonFile(envFile, optional: false)
+                .Build();
+
+            browserType = configuration["AppSettings:browser"];
+            testsiteurl = configuration["AppSettings:testsiteurl"];
+        }
+
+        private async Task<(IBrowser, IPage)> CreateBrowserAndPage(BrowserTypeLaunchOptions launchOptions = null)
+        {
+            IBrowserType type = browserType?.ToLowerInvariant() switch
+            {
+                "chrome" => playwright.Chromium,
+                "firefox" => playwright.Firefox,
+                _ => null
+            };
+            if (type is null)
+            {
+                Assert.Fail($"Invalid browser type '{browserType}'");
+            }
+
+            IBrowser newBrowser = await type.LaunchAsync(launchOptions);
+            IPage newPage = await newBrowser.NewPageAsync(new BrowserNewPageOptions
+            {
+                ViewportSize = new ViewportSize { Width = 1920, Height = 1080 }
+            });
+            await newPage.GotoAsync(testsiteurl);
+            return (newBrowser, newPage);
+        }
+
+        // При InstancePerTestCase NUnit требует, чтобы OneTimeSetUp/OneTimeTearDown были статическими.
+        [OneTimeSetUp]
+        public static void OneTimeSetUp()
+        {
+            CreateConfig();
+            log.Info($"browser={browserType}, url={testsiteurl}, env={env}");
+        }
+
+        [OneTimeTearDown]
+        public static void OneTimeTearDown()
+        {
+            log.Info("Test execution completed");
+        }
+
+        [SetUp]
+        public async Task BeforeEach()
+        {
+            extentTest = GlobalSetup.CreateTest(TestContext.CurrentContext.Test.Name);
+            ExtentTestContext.Current = extentTest;   // с этого момента Info-логи идут в узел теста
+            log.Info($"Open {testsiteurl} in {browserType}");
+            playwright = await Playwright.CreateAsync();
+            (browser, page) = await CreateBrowserAndPage(new BrowserTypeLaunchOptions { Headless = false });
+        }
+
+        [TearDown]
+        public async Task AfterEach()
+        {
+            TestStatus testStatus = TestContext.CurrentContext.Result.Outcome.Status;
+            string message = TestContext.CurrentContext.Result.Message;
+            // Debug: в консоль/файл, но не в Extent — там статус ставит AddStatusMarkup.
+            log.Debug($"Test finished: {testStatus}{(string.IsNullOrEmpty(message) ? "" : $" — {message}")}");
+
+            try
+            {
+                if (extentTest != null)
+                {
+                    ExtentReportHelper.AddStatusMarkup(extentTest, testStatus);
+                    if (testStatus == TestStatus.Failed && page != null)
+                    {
+                        byte[] screenshot = await ScreenshotHelper.CaptureScreenshot(projectRoot, page);
+                        string base64 = Convert.ToBase64String(screenshot);
+                        extentTest.Fail(message,
+                            MediaEntityBuilder.CreateScreenCaptureFromBase64String(base64, TestContext.CurrentContext.Test.Name).Build());
+                    }
+                }
+            }
+            finally
+            {
+                // Закрываем браузер, даже если SetUp упал на полпути или скриншот не снялся.
+                if (browser != null) await browser.CloseAsync();
+                playwright?.Dispose();
+                ExtentTestContext.Current = null;
+            }
+        }
+    }
+}

@@ -4,14 +4,21 @@
     <TargetFramework>net10.0</TargetFramework>
     <LangVersion>latest</LangVersion>
     <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
+    <Nullable>disable</Nullable>
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
+    <PackageReference Include="EPPlus" Version="8.7.2" />
+    <PackageReference Include="ExtentReports" Version="5.0.4" />
+    <PackageReference Include="log4net" Version="3.5.0" />
+    <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="11.0.0" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.0" />
+    <PackageReference Include="Microsoft.Playwright" Version="1.64.1" />
     <PackageReference Include="Microsoft.Playwright.NUnit" Version="1.64.1" />
+    <PackageReference Include="MySql.Data" Version="26.10.0" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
     <PackageReference Include="NUnit" Version="4.3.2" />
     <PackageReference Include="NUnit.Analyzers" Version="4.7.0" />
     <PackageReference Include="NUnit3TestAdapter" Version="5.0.0" />
@@ -26,6 +33,9 @@
 
   <ItemGroup>
     <None Update="test.runsettings" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="project/resources/appsettings*.json" Link="resources/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="project/resources/*.xlsx" Link="resources/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="project/resources/log4net.config" Link="resources/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
