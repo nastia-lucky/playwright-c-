@@ -1,5 +1,6 @@
 using log4net;
 using PlaywrightNUnitProject.project.core.elements;
+using PlaywrightNUnitProject.project.core.locators;
 using PlaywrightNUnitProject.project.helpers;
 
 namespace PlaywrightNUnitProject.project.core
@@ -26,20 +27,37 @@ namespace PlaywrightNUnitProject.project.core
             this.Page = page;
         }
 
+        // ---------- Поиск элементов ----------
+
+        /// <summary>
+        /// Единственная точка поиска: превращает (способ, значение) в ILocator.
+        /// Страница ищет по всему Page, компонент (BaseComponent) переопределяет — ищет внутри Root.
+        /// </summary>
+        protected virtual ILocator Find(By by, string value) => LocatorResolver.Resolve(Page, by, value);
+
         // ---------- Фабрики элементов ----------
-        // Страница ищет элементы по всему Page, компонент (BaseComponent) переопределяет — ищет внутри Root.
-        // В Page Object пишется только селектор и название: Button("button.search", "Find Button").
+        // В Page Object пишется значение, способ поиска и человекочитаемое название:
+        //   Input("Min", By.Placeholder, "Min Budget Input")
+        //   Button("button|Apply Changes", By.Role, "Apply Changes Button")
+        // Без By — значение считается CSS/XPath-селектором: Button("button.search", "Find Button").
 
-        protected virtual Button Button(string selector, string name) => new(Page, selector, name);
-        protected virtual Input Input(string selector, string name) => new(Page, selector, name);
-        protected virtual Label Label(string selector, string name) => new(Page, selector, name);
+        protected Button Button(string value, By by, string name) => new(Find(by, value), name);
+        protected Input Input(string value, By by, string name) => new(Find(by, value), name);
+        protected Label Label(string value, By by, string name) => new(Find(by, value), name);
 
-        /// <summary>Локатор всех совпадений селектора в области поиска (Page или Root компонента).</summary>
-        protected virtual ILocator FindAll(string selector) => Page.Locator(selector);
+        protected Button Button(string selector, string name) => Button(selector, By.Css, name);
+        protected Input Input(string selector, string name) => Input(selector, By.Css, name);
+        protected Label Label(string selector, string name) => Label(selector, By.Css, name);
 
-        protected ElementList<Button> Buttons(string selector, string name) => new(FindAll(selector), selector, name, Button);
-        protected ElementList<Input> Inputs(string selector, string name) => new(FindAll(selector), selector, name, Input);
-        protected ElementList<Label> Labels(string selector, string name) => new(FindAll(selector), selector, name, Label);
+        // ---------- Фабрики списков ----------
+
+        protected ElementList<Button> Buttons(string value, By by, string name) => new(Find(by, value), name, (l, n) => new(l, n));
+        protected ElementList<Input> Inputs(string value, By by, string name) => new(Find(by, value), name, (l, n) => new(l, n));
+        protected ElementList<Label> Labels(string value, By by, string name) => new(Find(by, value), name, (l, n) => new(l, n));
+
+        protected ElementList<Button> Buttons(string selector, string name) => Buttons(selector, By.Css, name);
+        protected ElementList<Input> Inputs(string selector, string name) => Inputs(selector, By.Css, name);
+        protected ElementList<Label> Labels(string selector, string name) => Labels(selector, By.Css, name);
 
         // ---------- Старые обёртки над ILocator (для ещё не переведённых Page Object) ----------
 

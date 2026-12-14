@@ -2,8 +2,7 @@ namespace PlaywrightNUnitProject.project.core.elements
 {
     internal class Input : BaseElement
     {
-        public Input(IPage page, string selector, string name) : base(page, selector, name) { }
-        public Input(ILocator parent, string selector, string name) : base(parent, selector, name) { }
+        public Input(ILocator locator, string name) : base(locator, name) { }
 
         public async Task Type(string value)
         {

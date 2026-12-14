@@ -4,23 +4,21 @@ using PlaywrightNUnitProject.project.helpers;
 namespace PlaywrightNUnitProject.project.core.elements
 {
     /// <summary>
-    /// Список однотипных элементов по одному селектору.
-    /// i-й элемент описывается селектором "{selector} >> nth={i}", поэтому в логе виден
-    /// и селектор, и индекс: "Get text of Car Title [3] located by ... >> nth=2".
+    /// Список однотипных элементов по одному локатору (любого типа: CSS, Text, Placeholder, Role...).
+    /// i-й элемент — Locator.Nth(i), поэтому в логе виден и локатор, и индекс:
+    /// "Get text of [Model Title [3]] | locator: Locator(\"...\").Nth(2)".
     /// Создаётся через фабрики UiObject: Labels(...), Buttons(...), Inputs(...).
     /// </summary>
     internal class ElementList<T> where T : BaseElement
     {
         private static readonly ILog Logger = LogManager.GetLogger($"ElementList<{typeof(T).Name}>");
 
-        private readonly string _selector;
         private readonly string _name;
-        private readonly Func<string, string, T> _create;   // (selector, name) => элемент
+        private readonly Func<ILocator, string, T> _create;   // (locator, name) => элемент
 
-        public ElementList(ILocator locator, string selector, string name, Func<string, string, T> create)
+        public ElementList(ILocator locator, string name, Func<ILocator, string, T> create)
         {
             Locator = locator;
-            _selector = selector;
             _name = name;
             _create = create;
         }
@@ -29,7 +27,7 @@ namespace PlaywrightNUnitProject.project.core.elements
         public ILocator Locator { get; }
 
         /// <summary>Элемент по индексу (с нуля). В имени индекс с единицы: "Car Title [1]".</summary>
-        public T this[int index] => _create($"{_selector} >> nth={index}", $"{_name} [{index + 1}]");
+        public T this[int index] => _create(Locator.Nth(index), $"{_name} [{index + 1}]");
 
         public Task<int> Count() => Locator.CountAsync();
 

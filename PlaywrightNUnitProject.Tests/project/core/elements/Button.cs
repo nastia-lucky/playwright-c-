@@ -2,8 +2,7 @@ namespace PlaywrightNUnitProject.project.core.elements
 {
     internal class Button : BaseElement
     {
-        public Button(IPage page, string selector, string name) : base(page, selector, name) { }
-        public Button(ILocator parent, string selector, string name) : base(parent, selector, name) { }
+        public Button(ILocator locator, string name) : base(locator, name) { }
 
         public async Task Click()
         {

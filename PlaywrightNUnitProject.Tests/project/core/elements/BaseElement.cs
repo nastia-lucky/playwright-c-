@@ -4,7 +4,9 @@ using PlaywrightNUnitProject.project.helpers;
 namespace PlaywrightNUnitProject.project.core.elements
 {
     /// <summary>
-    /// Базовая обёртка над элементом: хранит CSS/XPath-селектор и человекочитаемое имя.
+    /// Базовая обёртка над элементом: готовый ILocator и человекочитаемое имя.
+    /// Сам элемент ничего не ищет — локатор строит UiObject.Find через LocatorResolver
+    /// (CSS, XPath, Placeholder, Text, Role...), с учётом Root компонента.
     /// Каждое действие пишется в log4net на уровне DEBUG с полным локатором:
     /// "Click [Find Button] | locator: Locator(\"...\").Locator(\"button.search\")".
     /// В Extent-отчёт DEBUG не попадает — там только INFO-шаги из Page Object / Component.
@@ -12,22 +14,11 @@ namespace PlaywrightNUnitProject.project.core.elements
     internal abstract class BaseElement
     {
         public ILocator Locator { get; }
-        protected string Selector { get; }
         protected string Name { get; }
 
-        /// <summary>Элемент, который ищется от корня страницы.</summary>
-        protected BaseElement(IPage page, string selector, string name)
+        protected BaseElement(ILocator locator, string name)
         {
-            Locator = page.Locator(selector);
-            Selector = selector;
-            Name = name;
-        }
-
-        /// <summary>Элемент, который ищется внутри родителя (например, Root компонента).</summary>
-        protected BaseElement(ILocator parent, string selector, string name)
-        {
-            Locator = parent.Locator(selector);
-            Selector = selector;
+            Locator = locator;
             Name = name;
         }
 

@@ -1,4 +1,4 @@
-using PlaywrightNUnitProject.project.core.elements;
+using PlaywrightNUnitProject.project.core.locators;
 
 namespace PlaywrightNUnitProject.project.core
 {
@@ -15,9 +15,6 @@ namespace PlaywrightNUnitProject.project.core
         public Task<bool> IsVisible() => Root.IsVisibleAsync();
 
         // Элементы компонента ищутся внутри Root, а не по всей странице.
-        protected override Button Button(string selector, string name) => new(Root, selector, name);
-        protected override Input Input(string selector, string name) => new(Root, selector, name);
-        protected override Label Label(string selector, string name) => new(Root, selector, name);
-        protected override ILocator FindAll(string selector) => Root.Locator(selector);
+        protected override ILocator Find(By by, string value) => LocatorResolver.Resolve(Root, by, value);
     }
 }
