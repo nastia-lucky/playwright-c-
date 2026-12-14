@@ -1,7 +1,6 @@
 using log4net;
 using PlaywrightNUnitProject.project.core.elements;
 using PlaywrightNUnitProject.project.core.locators;
-using PlaywrightNUnitProject.project.helpers;
 
 namespace PlaywrightNUnitProject.project.core
 {
@@ -58,33 +57,5 @@ namespace PlaywrightNUnitProject.project.core
         protected ElementList<Button> Buttons(string selector, string name) => Buttons(selector, By.Css, name);
         protected ElementList<Input> Inputs(string selector, string name) => Inputs(selector, By.Css, name);
         protected ElementList<Label> Labels(string selector, string name) => Labels(selector, By.Css, name);
-
-        // ---------- Старые обёртки над ILocator (для ещё не переведённых Page Object) ----------
-
-        protected async Task Click(ILocator locator)
-        {
-            Log.Debug($"Click | locator: {locator.Describe()}");
-            await locator.ClickAsync();
-        }
-
-        protected async Task MouseOver(ILocator locator)
-        {
-            Log.Debug($"Hover | locator: {locator.Describe()}");
-            await locator.HoverAsync();
-        }
-
-        protected async Task<string> GetText(ILocator locator)
-        {
-            Log.Debug($"Get text of | locator: {locator.Describe()}");
-            string text = await locator.InnerTextAsync();
-            Log.Debug($"Got text '{text}'");
-            return text;
-        }
-
-        protected async Task Type(ILocator locator, string value)
-        {
-            Log.Debug($"Type into | locator: {locator.Describe()} | value: {value}");
-            await locator.FillAsync(value);
-        }
     }
 }

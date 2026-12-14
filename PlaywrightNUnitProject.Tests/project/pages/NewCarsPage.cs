@@ -1,17 +1,20 @@
+using PlaywrightNUnitProject.project.core.elements;
+using PlaywrightNUnitProject.project.core.locators;
+
 namespace PlaywrightNUnitProject.project.pages
 {
     internal class NewCarsPage : BasePage
     {
-        private ILocator SectionAllBrands => Page.Locator("[data-section-id='all-brands-section']");
-        private ILocator LnkBrand(string brand) =>
-            SectionAllBrands.GetByText(new Regex($"^{Regex.Escape(brand.Trim())}$", RegexOptions.IgnoreCase));
+        // Бренд в секции "All Brands": точное совпадение текста без учёта регистра (в Excel бренды в нижнем регистре).
+        private Button LnkBrand(string brand) =>
+            Button($"[data-section-id='all-brands-section'] >> text=/^{Regex.Escape(brand.Trim())}$/i", By.Css, $"'{brand}' Brand Link");
 
         public NewCarsPage(IPage page) : base(page) { }
 
         public async Task<CarDetailsPage> SelectBrand(string brand)
         {
             Step($"Select brand '{brand}'");
-            await Click(LnkBrand(brand));
+            await LnkBrand(brand).Click();
             return new CarDetailsPage(Page);
         }
     }

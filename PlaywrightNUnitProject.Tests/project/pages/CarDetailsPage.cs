@@ -1,5 +1,6 @@
 using PlaywrightNUnitProject.project.components;
 using PlaywrightNUnitProject.project.core.elements;
+using PlaywrightNUnitProject.project.core.locators;
 using PlaywrightNUnitProject.project.helpers;
 
 namespace PlaywrightNUnitProject.project.pages
@@ -8,10 +9,10 @@ namespace PlaywrightNUnitProject.project.pages
     {
         private const string CarCardsSelector = "section[data-section-id='make-page-models-section'] ul > li";
 
-        private Label LblCarTitle => Label("//h1[@data-skin='title']", "Car Title");
+        private Label LblCarTitle => Label("//h1[@data-skin='title']", By.XPath, "Car Title");
 
         // Список элементов: названия моделей во всех карточках
-        private ElementList<Label> LblModelTitles => Labels($"{CarCardsSelector} a[title] h3", "Model Title");
+        private ElementList<Label> LblModelTitles => Labels($"{CarCardsSelector} a[title] h3", By.Css, "Model Title");
 
         // Список компонентов: корни карточек для CarWidget
         private ILocator CarCards => Page.Locator(CarCardsSelector);

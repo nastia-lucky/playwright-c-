@@ -1,28 +1,30 @@
 using PlaywrightNUnitProject.project.core;
 using PlaywrightNUnitProject.project.core.elements;
+using PlaywrightNUnitProject.project.core.locators;
 using PlaywrightNUnitProject.project.pages;
 
 namespace PlaywrightNUnitProject.project.components
 {
     internal class SearchWidget : BaseComponent
     {
-        private Input InputCarSearch => Input("input[aria-label='Input field']", "Car Search Input");
-private Button ButtonSwitch(string option) =>
-    Button($"xpath=.//div[@role='switch']//span[contains(text(),'{option}')]", $"'{option}' Car Switcher");
+        private Input InputCarSearch => Input("Input field", By.Label, "Car Search Input");
 
-    private Label Switch => Label("div[role='switch']", "New/Used Switch");
+        private Button ButtonSwitch(string option) =>
+            Button($".//div[@role='switch']//span[contains(text(),'{option}')]", By.XPath, $"'{option}' Car Switcher");
+
+        private Label Switch => Label("div[role='switch']", By.Css, "New/Used Switch");
 
         private Button ButtonLocation(string option) =>
-    Button($"xpath=.//span[@data-tab-active]/span[normalize-space(text())='{option}'] >> visible=true", $"'{option}' Button Car Location");
+            Button($".//span[@data-tab-active]/span[normalize-space(text())='{option}'] >> visible=true", By.XPath, $"'{option}' Button Car Location");
 
         private Label FirstSuggestion(string text) =>
-            Label($"xpath=(.//mark[contains(., '{text}')])[1]", $"'{text}' Suggestion");
+            Label($"(.//mark[contains(., '{text}')])[1]", By.XPath, $"'{text}' Suggestion");
 
-            private Button ButtonFilterName(string filter) =>
-    Button($"xpath=.//button[@data-display-name='{filter}']", $"'{filter}' Button Car Location");
+        private Button ButtonFilterName(string filter) =>
+            Button($".//button[@data-display-name='{filter}']", By.XPath, $"'{filter}' Button Car Location");
 
-     private Button FilterButton(string buttonOption) =>
-    Button($"(//div[@data-section-id='global-search'])[2]//following-sibling::div//button[@data-display-name='{buttonOption}']",  $"'{buttonOption}' filter");
+        private Button FilterButton(string buttonOption) =>
+            Button($"(//div[@data-section-id='global-search'])[2]//following-sibling::div//button[@data-display-name='{buttonOption}']", By.XPath, $"'{buttonOption}' filter");
 
 
         public SearchWidget(IPage page) : base(page, page.Locator("[data-section-id='car-search-widget']")) { }

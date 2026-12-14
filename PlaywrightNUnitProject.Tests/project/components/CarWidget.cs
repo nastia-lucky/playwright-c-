@@ -1,30 +1,32 @@
 using PlaywrightNUnitProject.project.core;
+using PlaywrightNUnitProject.project.core.elements;
+using PlaywrightNUnitProject.project.core.locators;
 
 namespace PlaywrightNUnitProject.project.components
 {
         internal class CarWidget : BaseComponent
     {
-        private ILocator LblTitle => Root.Locator("a[title] h3");
+        private Label LblTitle => Label("a[title] h3", By.Css, "Car Card Title");
 
-        private ILocator LblPrice =>
-            Root.Locator("div:has(> a[title])").GetByText(new Regex(@"^Rs\.")).First;
+        // Первая строка с ценой ("Rs. ...") в блоке рядом со ссылкой на модель.
+        private Label LblPrice => Label(@"div:has(> a[title]) >> text=/^Rs\./ >> nth=0", By.Css, "Car Card Price");
 
         public CarWidget(IPage page, ILocator root) : base(page, root) { }
 
         public Task<string> GetTitle()
         {
             Step("Get car card title");
-            return GetText(LblTitle);
+            return LblTitle.GetText();
         }
 
         public Task<string> GetPrice()
         {
             Step("Get car card price");
-            return GetText(LblPrice);
+            return LblPrice.GetText();
         }
 
-        public async Task<bool> HasTitle() => await LblTitle.CountAsync() > 0;
+        public Task<bool> HasTitle() => LblTitle.Exists();
 
-        public async Task<bool> HasPrice() => await LblPrice.CountAsync() > 0;
+        public Task<bool> HasPrice() => LblPrice.Exists();
     }
 }

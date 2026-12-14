@@ -1,5 +1,6 @@
 using PlaywrightNUnitProject.project.core;
 using PlaywrightNUnitProject.project.core.elements;
+using PlaywrightNUnitProject.project.core.locators;
 using static Microsoft.Playwright.Assertions;
 
 namespace PlaywrightNUnitProject.project.pages
@@ -7,7 +8,7 @@ namespace PlaywrightNUnitProject.project.pages
     
     internal abstract class BasePage : UiObject
     {
-        private Button BtnConsent => Button("button.fc-cta-consent", "Consent Button");
+        private Button BtnConsent => Button("button.fc-cta-consent", By.Css, "Consent Button");
 
         protected BasePage(IPage page) : base(page) { }
 
