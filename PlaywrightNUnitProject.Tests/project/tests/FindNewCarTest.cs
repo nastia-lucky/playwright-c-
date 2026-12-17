@@ -12,7 +12,7 @@ namespace PlaywrightNUnitProject.project.tests
 internal class FindNewCarTest : BaseTest
 {
 
-[Test, TestCaseSource(nameof(GetTestData))]
+[Test, TestCaseSource(nameof(GetTestData)), Smoke, Regression]
 [Parallelizable(ParallelScope.Self)]
     public async Task FindCarTest(string carbrand, string browserType, string runmode)
         {
@@ -29,7 +29,7 @@ internal class FindNewCarTest : BaseTest
 
         }
 
-        [Test, TestCaseSource(nameof(GetTestData))]
+        [Test, TestCaseSource(nameof(GetTestData)), Regression]
 [Parallelizable(ParallelScope.Self)]
     public async Task CheckCarLinksTEst(string carbrand, string browserType, string runmode)
         {
@@ -76,7 +76,7 @@ internal class FindNewCarTest : BaseTest
             yield return new TestCaseData("Toyota").SetName("CheckSearch_Toyota");
         }
 
- [Test, TestCaseSource(nameof(SearchCarBrands))]
+ [Test, TestCaseSource(nameof(SearchCarBrands)), Smoke, Regression]
 [Parallelizable(ParallelScope.Self)]
     public async Task CheckSearch(string carBrand)
         {
@@ -91,20 +91,18 @@ internal class FindNewCarTest : BaseTest
         }
 
         [Test]
-[Parallelizable(ParallelScope.Self)]
+[Parallelizable(ParallelScope.Self), Regression]
     public async Task CheckSwiitcherNewCars()
         {
             HomePage homePage=new HomePage(page);
             await homePage.CloseCookies();
             await homePage.Search.ClickSwitcher("Used");
-            await Task.Delay(1000);
             await homePage.Search.ChooseLocation("Mumbai");
-            await Task.Delay(1000);
             await new UsedCarsPage(page).AssertTitleContains("Mumbai");
         }
 
-        [Test, Category("now")]
-[Parallelizable(ParallelScope.Self)]
+        [Test, Now]
+[Parallelizable(ParallelScope.Self), Smoke, Regression]
     public async Task CheckFilter()
         {
             HomePage homePage=new HomePage(page);
@@ -114,6 +112,7 @@ internal class FindNewCarTest : BaseTest
             await filterWindow.InputOption(100, "Min");
             await filterWindow.InputOption(200, "Max");
             await Task.Delay(2000);
+            await filterWindow.ClickApplyChanges();
         }
 
 }}

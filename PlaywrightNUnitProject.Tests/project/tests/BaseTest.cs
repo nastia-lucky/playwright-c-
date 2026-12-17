@@ -1,7 +1,9 @@
+using System.Collections;
 using AventStack.ExtentReports;
 using log4net;
 using Microsoft.Extensions.Configuration;
 using NUnit.Framework.Interfaces;
+using NUnit.Framework.Internal;
 using PlaywrightNUnitProject.project.helpers;
 
 namespace PlaywrightNUnitProject.project.tests
@@ -96,11 +98,28 @@ namespace PlaywrightNUnitProject.project.tests
         [SetUp]
         public async Task BeforeEach()
         {
-            extentTest = GlobalSetup.CreateTest(TestContext.CurrentContext.Test.Name);
+            extentTest = GlobalSetup.CreateTest(TestContext.CurrentContext.Test.Name, GetCategories());
             ExtentTestContext.Current = extentTest;   // с этого момента Info-логи идут в узел теста
             log.Info($"Open {testsiteurl} in {browserType}");
             playwright = await Playwright.CreateAsync();
             (browser, page) = await CreateBrowserAndPage(new BrowserTypeLaunchOptions { Headless = false });
+        }
+
+        /// <summary>
+        /// Категории теста вместе с унаследованными: у параметризованного теста ([TestCaseSource])
+        /// атрибуты метода висят на родительском узле, у класса — на фикстуре. Поэтому идём вверх по Parent.
+        /// Только TryGet: индексатор Properties[key] при отсутствии ключа сам добавляет его в словарь,
+        /// а родители общие для параллельных тестов — получаем гонку "same key has already been added".
+        /// </summary>
+        private static string[] GetCategories()
+        {
+            var categories = new List<string>();
+            for (ITest test = TestExecutionContext.CurrentContext.CurrentTest; test != null; test = test.Parent)
+            {
+                if (test.Properties.TryGet(PropertyNames.Category, out IList values))
+                    categories.AddRange(values.Cast<string>());
+            }
+            return categories.Distinct().ToArray();
         }
 
         [TearDown]

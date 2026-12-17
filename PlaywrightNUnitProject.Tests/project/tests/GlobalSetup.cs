@@ -16,12 +16,17 @@ internal class GlobalSetup
 
     private static readonly Lock ExtentLock = new();
 
-    /// <summary>ExtentReports не потокобезопасен при создании тестов — создаём под локом.</summary>
-    internal static ExtentTest CreateTest(string name)
+    /// <summary>
+    /// ExtentReports не потокобезопасен при создании тестов и назначении категорий
+    /// (общий Dictionary внутри отчёта) — делаем и то и другое под локом.
+    /// </summary>
+    internal static ExtentTest CreateTest(string name, params string[] categories)
     {
         lock (ExtentLock)
         {
-            return Extent.CreateTest(name);
+            ExtentTest test = Extent.CreateTest(name);
+            if (categories.Length > 0) test.AssignCategory(categories);
+            return test;
         }
     }
 

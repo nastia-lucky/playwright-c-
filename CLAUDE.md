@@ -15,7 +15,7 @@ PlaywrightNUnitProject.Tests/bin/Debug/net10.0/.playwright/node/darwin-x64/node 
 
 dotnet test                                         # все тесты
 dotnet test --filter "Name~CheckSearch"             # один тест / группа
-dotnet test --filter "Category=now"                 # по категории
+dotnet test --filter "Category=smoke"               # по категории (smoke / regression / now)
 TEST_ENV=stage dotnet test                          # другое окружение
 dotnet test -- 'TestRunParameters.Parameter(name="env", value="stage")'
 PWDEBUG=1 dotnet test                               # Playwright Inspector
@@ -55,6 +55,10 @@ PWDEBUG=1 dotnet test                               # Playwright Inspector
 **Тестовые данные**
 - `utilities/DataUtil.GetTestDataFromExcel` читает `resources/testdata.xlsx` (EPPlus, лицензия NonCommercial задаётся в статическом конструкторе). Первая строка листа — заголовки колонок; каждая строка → `TestCaseData`. Колонка `runmode = "N"` → тест вызывает `Assert.Ignore`.
 - Колонка `browserType` из Excel передаётся в тест, но не используется — браузер всё равно берётся из конфига.
+
+**Категории тестов** (`tests/TestCategories.cs`)
+- Категории задаются атрибутами, а не строками: `[Test, Smoke, Regression]`. Атрибуты наследуют `CategoryAttribute`, имена — константы `TestCategories.Smoke/Regression/Now` (в `TestCaseData` — `.SetCategory(TestCategories.Smoke)`). Новая категория = константа + класс-атрибут в этом файле; `[Category("...")]` строкой не использовать.
+- `BaseTest` передаёт категории (включая унаследованные от метода `[TestCaseSource]` и класса) в Extent через `GlobalSetup.CreateTest(name, categories)` под локом. Свойства родителей читать только через `Properties.TryGet` — индексатор `Properties[key]` добавляет ключ и ломается при параллельных тестах.
 
 ## Подводные камни
 
