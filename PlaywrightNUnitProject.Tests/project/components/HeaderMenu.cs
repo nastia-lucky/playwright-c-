@@ -10,7 +10,10 @@ namespace PlaywrightNUnitProject.project.components
         private Label LblMenuItem(string item) => Label(item, By.ExactText, $"'{item}' Menu Item");
         private Button LnkMenuLink(string link) => Button(link, By.ExactText, $"'{link}' Menu Link");
 
-        private Button BtnProfile() =>  Button("(//div[@title='Location']/following::div)[3]", By.XPath, "Profile link in header");
+        // Иконка профиля — последняя в правом блоке шапки (у иконок нет title/aria-label).
+        // Прежний локатор "(//div[@title='Location']/following::div)[3]" после появления
+        // переключателя языка стал указывать на его скрытую подсказку.
+        private Button BtnProfile() => Button("./div/div[last()]/div[last()]", By.XPath, "Profile link in header");
 
         public HeaderMenu(IPage page) : base(page, page.Locator("header")) { }
 
@@ -37,7 +40,7 @@ namespace PlaywrightNUnitProject.project.components
         public async Task<ProfileWindow> ClickProfileLink()
         {   Step("Click Profile link");
             await BtnProfile().Click();
-            return new ProfileWindow(page);
+            return new ProfileWindow(Page);
 
         }
     }
