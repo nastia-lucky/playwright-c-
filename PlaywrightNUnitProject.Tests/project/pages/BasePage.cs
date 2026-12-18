@@ -12,10 +12,17 @@ namespace PlaywrightNUnitProject.project.pages
 
         protected BasePage(IPage page) : base(page) { }
 
-        public async Task CloseCookies()
+        /// <summary>
+        /// Баннер согласия (Google Funding Choices) показывается только посетителям из ЕС/UK.
+        /// С серверов вне ЕС (например, GitHub Actions в США) его нет — тогда шаг пропускается.
+        /// </summary>
+        public async Task CloseCookies(float timeoutMs = 10000)
         {
             Step("Accept cookies");
-            await BtnConsent.Click();
+            if (await BtnConsent.IsVisible(timeoutMs))
+                await BtnConsent.Click();
+            else
+                Log.Info("Cookie banner is not shown — skip");
         }
 
         public async Task<string> GetTitle()
