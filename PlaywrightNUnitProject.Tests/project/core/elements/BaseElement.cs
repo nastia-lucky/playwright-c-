@@ -53,5 +53,13 @@ namespace PlaywrightNUnitProject.project.core.elements
         public Task<bool> IsVisible() => Locator.IsVisibleAsync();
 
         public async Task<bool> Exists() => await Locator.CountAsync() > 0;
+
+        public async Task<bool> IsDisabled()
+        {
+            Log("Check disabled state of");
+            bool disabled = await Locator.IsDisabledAsync();
+            Logger.Debug($"[{Name}] disabled = {disabled}");
+            return disabled;
+        }
     }
 }

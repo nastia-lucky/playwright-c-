@@ -10,6 +10,8 @@ namespace PlaywrightNUnitProject.project.components
         private Label LblMenuItem(string item) => Label(item, By.ExactText, $"'{item}' Menu Item");
         private Button LnkMenuLink(string link) => Button(link, By.ExactText, $"'{link}' Menu Link");
 
+        private Button BtnProfile() =>  Button("(//div[@title='Location']/following::div)[3]", By.XPath, "Profile link in header");
+
         public HeaderMenu(IPage page) : base(page, page.Locator("header")) { }
 
         public async Task<HeaderMenu> HoverMenuItem(string menuItem)
@@ -30,6 +32,13 @@ namespace PlaywrightNUnitProject.project.components
             await HoverMenuItem("NEW CARS");
             await ClickLink("Find New Cars");
             return new NewCarsPage(Page);
+        }
+
+        public async Task<ProfileWindow> ClickProfileLink()
+        {   Step("Click Profile link");
+            await BtnProfile().Click();
+            return new ProfileWindow(page);
+
         }
     }
 }

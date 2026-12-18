@@ -101,7 +101,7 @@ internal class FindNewCarTest : BaseTest
             await new UsedCarsPage(page).AssertTitleContains("Mumbai");
         }
 
-        [Test, Now]
+        [Test]
 [Parallelizable(ParallelScope.Self), Smoke, Regression]
     public async Task CheckFilter()
         {

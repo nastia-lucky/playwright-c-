@@ -7,10 +7,13 @@ namespace PlaywrightNUnitProject.project.pages
         public HeaderMenu Menu { get; }
         public SearchWidget Search { get; }
 
+        public ProfileWindow ProfileWindow {get;}
+
         public HomePage(IPage page) : base(page)
         {
             Menu = new HeaderMenu(page);
             Search = new SearchWidget(page);
+            ProfileWindow =new ProfileWindow(page);
         }
     }
 }
