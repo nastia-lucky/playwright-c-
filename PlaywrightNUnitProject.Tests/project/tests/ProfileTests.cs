@@ -29,15 +29,17 @@ internal class ProfileTests : BaseTest
 
         }
 
-        [Test, Smoke, Regression, Now]
+        // Буквы сайт считает невалидным номером, короткий набор цифр — неполным
+        [Smoke, Regression, Now]
+        [TestCase("yfgdhghjhsdgfjj", "Please provide a valid 10 digit mobile number")]
+        [TestCase("12345", "Mobile number should be of 10 digits")]
 [Parallelizable(ParallelScope.Self)]
-    public async Task NotValidPhoneDataCheck()
+    public async Task NotValidPhoneDataCheck(string phone, string message)
         {
             HomePage homePage=new HomePage(page);
             await homePage.CloseCookies();
             ProfileWindow profileWindow= await homePage.Menu.ClickProfileLink();
-            await profileWindow.InputPhone("yfgdhghjhsdgfjj");
-            string message="Mobile number should be of 10 digits";
+            await profileWindow.InputPhone(phone);
             bool isMessageDisplayed = await profileWindow.IsMessageDisplayed(message);
             bool isOtpDisabled = await profileWindow.IsGetOTPButtonDisabled();
 

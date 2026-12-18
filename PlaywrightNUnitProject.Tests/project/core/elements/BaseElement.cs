@@ -50,7 +50,27 @@ namespace PlaywrightNUnitProject.project.core.elements
             await Locator.WaitForAsync();
         }
 
+        /// <summary>Мгновенная проверка видимости — без ожидания.</summary>
         public Task<bool> IsVisible() => Locator.IsVisibleAsync();
+
+        /// <summary>
+        /// Ждёт появления элемента до timeoutMs. Нужен для элементов, которые появляются
+        /// с задержкой (сообщения валидации, тосты): IsVisibleAsync не ждёт и вернёт false сразу.
+        /// </summary>
+        public async Task<bool> IsVisible(float timeoutMs)
+        {
+            Log($"Wait up to {timeoutMs} ms for visibility of");
+            try
+            {
+                await Locator.WaitForAsync(new() { State = WaitForSelectorState.Visible, Timeout = timeoutMs });
+                return true;
+            }
+            catch (TimeoutException)
+            {
+                Logger.Debug($"[{Name}] is not visible after {timeoutMs} ms");
+                return false;
+            }
+        }
 
         public async Task<bool> Exists() => await Locator.CountAsync() > 0;
 

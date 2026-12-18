@@ -28,7 +28,7 @@ namespace PlaywrightNUnitProject.project.components
         public async Task<bool> IsMessageDisplayed(string message)
         {
             Step($"Check message {message} is displayed");
-            return await LblMessage(message).IsVisible();
+            return await LblMessage(message).IsVisible(5000);
         }
 
         public async Task<bool> IsGetOTPButtonDisabled()
