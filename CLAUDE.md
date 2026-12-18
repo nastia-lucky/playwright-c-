@@ -19,6 +19,8 @@ dotnet test --filter "Category=smoke"               # по категории (s
 TEST_ENV=stage dotnet test                          # другое окружение
 dotnet test -- 'TestRunParameters.Parameter(name="env", value="stage")'
 PWDEBUG=1 dotnet test                               # Playwright Inspector
+HEADLESS=false dotnet test                          # с видимым браузером (по умолчанию headless)
+dotnet test -- 'TestRunParameters.Parameter(name="headless", value="false")'
 TEST_WORKERS=2 dotnet test                          # число параллельных потоков (по умолчанию = число ядер)
 dotnet test -- NUnit.NumberOfTestWorkers=2          # то же через параметр адаптера (приоритетнее)
 ```
@@ -32,7 +34,8 @@ dotnet test -- NUnit.NumberOfTestWorkers=2          # то же через па�
 **Жизненный цикл запуска**
 - `tests/GlobalSetup.cs` — `[SetUpFixture]` **без namespace**, чтобы выполняться один раз на всю сборку. Очищает `reports/` и `screenshots/` в корне тест-проекта (`ProjectRoot` = `bin/Debug/net10.0/../../..`), создаёт общий `ExtentReports` и делает `Flush()` в конце.
 - `tests/BaseTest.cs` — свой базовый класс (НЕ `PageTest` из Microsoft.Playwright.NUnit). Браузер создаётся вручную на каждый тест в `[SetUp]`, закрывается в `[TearDown]`; при падении делается full-page скриншот, который встраивается в Extent-отчёт как base64.
-- Поэтому `test.runsettings` (BrowserName/Headless) и `HEADED=1` на эти тесты **не влияют**: браузер берётся из `appsettings.json` (`chrome` | `firefox`), а `Headless=false` захардкожен в `BeforeEach`.
+- Поэтому `test.runsettings` (BrowserName/Headless) и `HEADED=1` на эти тесты **не влияют**: браузер берётся из `appsettings.json` (`chrome` | `firefox`), а режим headless задаётся снаружи: NUnit-параметр `headless` → переменная `HEADLESS` → по умолчанию `true` (допустимо `true/false/1/0`, иное — падение в `OneTimeSetUp`).
+- Chrome всегда запускается с `Channel = "chromium"` (полный браузер, в headless — «new headless»). Облегчённый `chromium-headless-shell`, который Playwright берёт по умолчанию, использовать нельзя: на нём carwale.com не показывает баннер cookies, и все тесты падают на `CloseCookies`.
 
 **Конфигурация** (`project/resources/`, копируется в `bin/.../resources/`)
 - `appsettings.json` — общие ключи (`browser`, `env` по умолчанию) + `appsettings.{env}.json` с `testsiteurl`.

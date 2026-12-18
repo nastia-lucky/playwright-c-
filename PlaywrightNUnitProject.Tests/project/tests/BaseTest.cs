@@ -23,6 +23,7 @@ namespace PlaywrightNUnitProject.project.tests
         protected static string browserType;
         protected static string testsiteurl;
         protected static string env;
+        protected static bool headless;
 
         protected IPlaywright playwright;
         protected IBrowser browser;
@@ -55,8 +56,28 @@ namespace PlaywrightNUnitProject.project.tests
                 .AddJsonFile(envFile, optional: false)
                 .Build();
 
+            headless = ParseHeadless(TestContext.Parameters.Get("headless")
+                                     ?? Environment.GetEnvironmentVariable("HEADLESS"));
+
             browserType = configuration["AppSettings:browser"];
             testsiteurl = configuration["AppSettings:testsiteurl"];
+        }
+
+        /// <summary>
+        /// Режим браузера задаётся снаружи: NUnit-параметр "headless" → переменная HEADLESS → true.
+        /// Принимает true/false/1/0 (регистр не важен); любое другое значение — ошибка конфигурации.
+        /// </summary>
+        private static bool ParseHeadless(string value)
+        {
+            if (string.IsNullOrWhiteSpace(value)) return true;
+            switch (value.Trim().ToLowerInvariant())
+            {
+                case "true": case "1": return true;
+                case "false": case "0": return false;
+                default:
+                    Assert.Fail($"Invalid headless value '{value}', expected true/false/1/0");
+                    return true;
+            }
         }
 
         private async Task<(IBrowser, IPage)> CreateBrowserAndPage(BrowserTypeLaunchOptions launchOptions = null)
@@ -70,6 +91,15 @@ namespace PlaywrightNUnitProject.project.tests
             if (type is null)
             {
                 Assert.Fail($"Invalid browser type '{browserType}'");
+            }
+
+            // Для chromium всегда полный браузер (в headless — "new headless"), а не облегчённый
+            // chromium-headless-shell, который Playwright берёт по умолчанию: на shell carwale.com
+            // не показывает баннер согласия на cookies, и тесты падают на CloseCookies.
+            if (type == playwright.Chromium)
+            {
+                launchOptions ??= new BrowserTypeLaunchOptions();
+                launchOptions.Channel ??= "chromium";
             }
 
             IBrowser newBrowser = await type.LaunchAsync(launchOptions);
@@ -86,7 +116,7 @@ namespace PlaywrightNUnitProject.project.tests
         public static void OneTimeSetUp()
         {
             CreateConfig();
-            log.Info($"browser={browserType}, url={testsiteurl}, env={env}");
+            log.Info($"browser={browserType}, headless={headless}, url={testsiteurl}, env={env}");
         }
 
         [OneTimeTearDown]
@@ -102,7 +132,7 @@ namespace PlaywrightNUnitProject.project.tests
             ExtentTestContext.Current = extentTest;   // с этого момента Info-логи идут в узел теста
             log.Info($"Open {testsiteurl} in {browserType}");
             playwright = await Playwright.CreateAsync();
-            (browser, page) = await CreateBrowserAndPage(new BrowserTypeLaunchOptions { Headless = false });
+            (browser, page) = await CreateBrowserAndPage(new BrowserTypeLaunchOptions { Headless = headless });
         }
 
         /// <summary>
