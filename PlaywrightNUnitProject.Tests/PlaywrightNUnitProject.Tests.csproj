@@ -8,6 +8,17 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
+  <!--
+    Количество параллельных потоков NUnit задаётся снаружи:
+      TEST_WORKERS=2 dotnet test           (переменная окружения — для Docker/CI)
+      dotnet test -p:TEST_WORKERS=2        (MSBuild-свойство)
+      штатный параметр адаптера после разделителя: dotnet test [двойной дефис] NUnit.NumberOfTestWorkers=2
+    Не задано — NUnit берёт число ядер процессора.
+  -->
+  <PropertyGroup Condition="'$(TEST_WORKERS)' != ''">
+    <VSTestCLIRunSettings>$(VSTestCLIRunSettings);NUnit.NumberOfTestWorkers=$(TEST_WORKERS)</VSTestCLIRunSettings>
+  </PropertyGroup>
+
   <ItemGroup>
     <PackageReference Include="coverlet.collector" Version="6.0.4" />
     <PackageReference Include="EPPlus" Version="8.7.2" />

@@ -19,6 +19,8 @@ dotnet test --filter "Category=smoke"               # по категории (s
 TEST_ENV=stage dotnet test                          # другое окружение
 dotnet test -- 'TestRunParameters.Parameter(name="env", value="stage")'
 PWDEBUG=1 dotnet test                               # Playwright Inspector
+TEST_WORKERS=2 dotnet test                          # число параллельных потоков (по умолчанию = число ядер)
+dotnet test -- NUnit.NumberOfTestWorkers=2          # то же через параметр адаптера (приоритетнее)
 ```
 
 Линтера нет; используются только `NUnit.Analyzers` при сборке.
