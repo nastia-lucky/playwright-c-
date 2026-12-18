@@ -22,8 +22,15 @@ internal class ScreenshotHelper
 
     return await page.ScreenshotAsync(new PageScreenshotOptions
     {
-        Path = Path.Combine(screenshotDir, $"{TestContext.CurrentContext.Test.Name}.png"),
+        Path = Path.Combine(screenshotDir, $"{SafeFileName(TestContext.CurrentContext.Test.Name)}.png"),
         FullPage = true
     });
 }
+
+    /// <summary>
+    /// Имя параметризованного теста содержит кавычки, двоеточия и т.п. (CheckSearch("bmw")).
+    /// Такие символы недопустимы в Windows и в артефактах GitHub Actions — заменяем их на '_'.
+    /// </summary>
+    private static string SafeFileName(string name) =>
+        Regex.Replace(name, @"[""':<>|*?\\/\r\n]", "_");
 }}
