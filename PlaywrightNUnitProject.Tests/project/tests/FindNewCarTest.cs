@@ -43,20 +43,19 @@ internal class FindNewCarTest : BaseTest
             await homePage.CloseCookies();
             NewCarsPage newCarsPage=await homePage.Menu.GoToFindNewCars();
             CarDetailsPage carDetailsPage= await newCarsPage.SelectBrand(carbrand);
-            List<CarWidget> widgets=await carDetailsPage.GetCarWidgets();
-            Assert.That(widgets, Is.Not.Empty, "На странице нет ни одной карточки модели");
+            List<CarCard> cards = await carDetailsPage.ReadAllCarCards();
+            Assert.That(cards, Is.Not.Empty, "На странице нет ни одной карточки модели");
 
-            await Assert.MultipleAsync(async () =>
+            Assert.Multiple(() =>
             {
-                for (int i = 0; i < widgets.Count; i++)
+                for (int i = 0; i < cards.Count; i++)
                 {
-                    CarWidget widget = widgets[i];
-                    bool hasTitle = await widget.HasTitle();
-                    Assert.That(hasTitle, Is.True, $"Widget #{i}: нет title");
-                    Assert.That(await widget.HasPrice(), Is.True, $"Widget #{i}: нет price");
-                    if (hasTitle)
+                    CarCard card = cards[i];
+                    Assert.That(card.Title, Is.Not.Null, $"Widget #{i}: нет title");
+                    Assert.That(card.HasPrice, Is.True, $"Widget #{i} ({card.Title}): нет price");
+                    if (card.Title != null)
                     {
-                        Assert.That(await widget.GetTitle(), Does.Contain(carbrand).IgnoreCase, $"Widget #{i}: title без бренда");
+                        Assert.That(card.Title, Does.Contain(carbrand).IgnoreCase, $"Widget #{i}: title без бренда");
                     }
                 }
             });
