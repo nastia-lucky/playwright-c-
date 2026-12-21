@@ -21,6 +21,7 @@ dotnet test -- 'TestRunParameters.Parameter(name="env", value="stage")'
 PWDEBUG=1 dotnet test                               # Playwright Inspector
 HEADLESS=false dotnet test                          # с видимым браузером (по умолчанию headless)
 dotnet test -- 'TestRunParameters.Parameter(name="headless", value="false")'
+BROWSER=firefox dotnet test                         # другой браузер (по умолчанию из appsettings.json)
 TEST_WORKERS=2 dotnet test                          # число параллельных потоков (по умолчанию = число ядер)
 dotnet test -- NUnit.NumberOfTestWorkers=2          # то же через параметр адаптера (приоритетнее)
 ```
@@ -34,7 +35,7 @@ dotnet test -- NUnit.NumberOfTestWorkers=2          # то же через па�
 **Жизненный цикл запуска**
 - `tests/GlobalSetup.cs` — `[SetUpFixture]` **без namespace**, чтобы выполняться один раз на всю сборку. Очищает `reports/` и `screenshots/` в корне тест-проекта (`ProjectRoot` = `bin/Debug/net10.0/../../..`), создаёт общий `ExtentReports` и делает `Flush()` в конце.
 - `tests/BaseTest.cs` — свой базовый класс (НЕ `PageTest` из Microsoft.Playwright.NUnit). Браузер создаётся вручную на каждый тест в `[SetUp]`, закрывается в `[TearDown]`; при падении делается full-page скриншот, который встраивается в Extent-отчёт как base64.
-- Поэтому `test.runsettings` (BrowserName/Headless) и `HEADED=1` на эти тесты **не влияют**: браузер берётся из `appsettings.json` (`chrome` | `firefox`), а режим headless задаётся снаружи: NUnit-параметр `headless` → переменная `HEADLESS` → по умолчанию `true` (допустимо `true/false/1/0`, иное — падение в `OneTimeSetUp`).
+- Поэтому `test.runsettings` (BrowserName/Headless) и `HEADED=1` на эти тесты **не влияют**. Браузер: NUnit-параметр `browser` → переменная `BROWSER` → `AppSettings:browser` → `chrome` (`chrome` | `firefox`). Headless: NUnit-параметр `headless` → переменная `HEADLESS` → по умолчанию `true` (допустимо `true/false/1/0`, иное — падение в `OneTimeSetUp`).
 - Chrome всегда запускается с `Channel = "chromium"` (полный браузер, в headless — «new headless»). Облегчённый `chromium-headless-shell`, который Playwright берёт по умолчанию, использовать нельзя: на нём carwale.com не показывает баннер cookies, и все тесты падают на `CloseCookies`.
 
 **Конфигурация** (`project/resources/`, копируется в `bin/.../resources/`)
@@ -59,11 +60,16 @@ dotnet test -- NUnit.NumberOfTestWorkers=2          # то же через па�
 
 **Тестовые данные**
 - `utilities/DataUtil.GetTestDataFromExcel` читает `resources/testdata.xlsx` (EPPlus, лицензия NonCommercial задаётся в статическом конструкторе). Первая строка листа — заголовки колонок; каждая строка → `TestCaseData`. Колонка `runmode = "N"` → тест вызывает `Assert.Ignore`.
-- Колонка `browserType` из Excel передаётся в тест, но не используется — браузер всё равно берётся из конфига.
+- Колонка `browserType` из Excel передаётся в тест, но не используется — браузер берётся из `BROWSER` / конфига.
 
 **Категории тестов** (`tests/TestCategories.cs`)
 - Категории задаются атрибутами, а не строками: `[Test, Smoke, Regression]`. Атрибуты наследуют `CategoryAttribute`, имена — константы `TestCategories.Smoke/Regression/Now` (в `TestCaseData` — `.SetCategory(TestCategories.Smoke)`). Новая категория = константа + класс-атрибут в этом файле; `[Category("...")]` строкой не использовать.
 - `BaseTest` передаёт категории (включая унаследованные от метода `[TestCaseSource]` и класса) в Extent через `GlobalSetup.CreateTest(name, categories)` под локом. Свойства родителей читать только через `Properties.TryGet` — индексатор `Properties[key]` добавляет ключ и ломается при параллельных тестах.
+
+**Docker** (`Dockerfile`, `.dockerignore` в корне)
+- Образ на `mcr.microsoft.com/dotnet/sdk:10.0-noble`; слои: restore → браузеры (сборка проекта без исходников ради `playwright.ps1`, зависит только от csproj) → исходники + build. `ENTRYPOINT` — `dotnet test --no-build`, аргументы после имени образа уходят в него; параметры — `-e BROWSER/TEST_ENV/TEST_WORKERS`, всегда headless.
+- Папки `reports/screenshots/logs` подключаются volume-ами, поэтому `GlobalSetup.CleanFolder` очищает содержимое, а не удаляет папку (точку монтирования удалить нельзя).
+- Запуск обязательно с `--ipc=host --init`. В CI задача `docker-test` собирает образ (кэш слоёв `type=gha`) и гоняет smoke в контейнере.
 
 ## Подводные камни
 

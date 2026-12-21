@@ -1,14 +1,25 @@
 # UI-тесты carwale.com в контейнере: .NET 10 SDK + Playwright-браузеры (Chromium, Firefox).
 #
 # Сборка:   docker build -t carwale-tests .
-# Запуск:   docker run --rm --ipc=host --init \
-#             -v "$PWD/PlaywrightNUnitProject.Tests/reports:/src/PlaywrightNUnitProject.Tests/reports" \
-#             -v "$PWD/PlaywrightNUnitProject.Tests/screenshots:/src/PlaywrightNUnitProject.Tests/screenshots" \
-#             -v "$PWD/PlaywrightNUnitProject.Tests/logs:/src/PlaywrightNUnitProject.Tests/logs" \
-#             carwale-tests --filter "Category=smoke"
 #
-# Аргументы после имени образа передаются в `dotnet test`.
-# Параметры через переменные: -e TEST_ENV=stage, -e TEST_WORKERS=2.
+# Запуск (из корня репозитория):
+#   docker run --rm --ipc=host --init \
+#     -e BROWSER=firefox \
+#     -e TEST_ENV=stage \
+#     -e TEST_WORKERS=2 \
+#     -v "$PWD/PlaywrightNUnitProject.Tests/reports:/src/PlaywrightNUnitProject.Tests/reports" \
+#     -v "$PWD/PlaywrightNUnitProject.Tests/screenshots:/src/PlaywrightNUnitProject.Tests/screenshots" \
+#     -v "$PWD/PlaywrightNUnitProject.Tests/logs:/src/PlaywrightNUnitProject.Tests/logs" \
+#     carwale-tests --filter "Category=smoke"
+#
+# Параметры (все необязательные):
+#   -e BROWSER=chrome|firefox   браузер            (по умолчанию — AppSettings:browser, т.е. chrome)
+#   -e TEST_ENV=qa|stage        окружение          (по умолчанию — AppSettings:env, т.е. qa)
+#   -e TEST_WORKERS=N           параллельные потоки (по умолчанию — число ядер, доступных контейнеру)
+#   аргументы после имени образа уходят в `dotnet test`: --filter "Category=smoke", --filter "Name~CheckSearch"
+#   -v ...                      папки с отчётом, скриншотами и логом появятся на хосте
+#
+# Обязательные флаги:
 #   --ipc=host — Chromium нужна общая память (/dev/shm), иначе он может падать;
 #   --init     — корректно завершает дочерние процессы браузеров.
 
