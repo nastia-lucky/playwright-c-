@@ -45,6 +45,25 @@ namespace PlaywrightNUnitProject.project.pages
         public async Task<List<CarWidget>> GetCarWidgets()
         {
             Step("Get all car model cards");
+            return await LoadCarWidgets();
+        }
+
+        /// <summary>
+        /// Название и наличие цены у всех карточек — одним INFO-шагом в отчёте,
+        /// детали по каждой карточке идут в DEBUG-лог.
+        /// </summary>
+        public async Task<List<CarCard>> ReadAllCarCards()
+        {
+            Step("Read title and price of all car model cards");
+            var cards = new List<CarCard>();
+            foreach (var widget in await LoadCarWidgets())
+                cards.Add(await widget.Read());
+            Log.Info($"Found {cards.Count} car model cards");
+            return cards;
+        }
+
+        private async Task<List<CarWidget>> LoadCarWidgets()
+        {
             Log.Debug($"Wait for car cards | locator: {CarCards.Describe()}");
             await CarCards.First.WaitForAsync();
             var cards = await CarCards.AllAsync();
