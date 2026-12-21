@@ -3,12 +3,17 @@ name: UI tests
 on:
   push:
     branches: [master]
+  pull_request:
+    branches: [master]      # PR в master: тесты + статус-чек в PR
   workflow_dispatch:        # ручной запуск из вкладки Actions
 
-# новый пуш отменяет ещё не завершённый прогон
+# новый пуш отменяет ещё не завершённый прогон той же ветки / того же PR
 concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   test:
@@ -49,3 +54,48 @@ jobs:
             PlaywrightNUnitProject.Tests/logs/
           if-no-files-found: ignore
           retention-days: 14
+
+      # Отчёт для GitHub Pages: Extent<timestamp>.html → site/index.html
+      # (скриншоты встроены в отчёт как base64, отдельные файлы не нужны).
+      # Только для master: отчёт из PR не должен затирать основной.
+      - name: Prepare report for Pages
+        if: always() && github.ref == 'refs/heads/master'
+        id: pages-report
+        run: |
+          report=$(ls PlaywrightNUnitProject.Tests/reports/Extent*.html 2>/dev/null | head -n 1)
+          if [ -z "$report" ]; then
+            echo "Extent report not found — nothing to publish"
+            exit 0
+          fi
+          mkdir -p site
+          cp "$report" site/index.html
+          echo "ready=true" >> "$GITHUB_OUTPUT"
+
+      - name: Upload report for Pages
+        if: always() && steps.pages-report.outputs.ready == 'true'
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+
+  publish-report:
+    needs: test
+    # публикуем и при упавших тестах — отчёт как раз тогда нужнее всего
+    if: always() && github.ref == 'refs/heads/master' && needs.test.result != 'cancelled'
+    runs-on: ubuntu-latest
+
+    permissions:
+      pages: write
+      id-token: write
+
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+
+    steps:
+      - name: Deploy report to GitHub Pages
+        id: deploy
+        uses: actions/deploy-pages@v4
+
+      - name: Add report link to run summary
+        run: |
+          echo "📊 Extent report: ${{ steps.deploy.outputs.page_url }}" >> "$GITHUB_STEP_SUMMARY"

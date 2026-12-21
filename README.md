@@ -80,6 +80,17 @@ PWDEBUG=1 dotnet test                         # пошаговая отладк�
 
 Все три папки очищаются в начале каждого прогона.
 
+## CI (GitHub Actions)
+
+Workflow `.github/workflows/tests.yml` запускает все тесты в headless-режиме:
+- при push в `master`;
+- при создании / обновлении PR в `master` (результат виден как статус-чек в PR);
+- вручную: вкладка **Actions** → **UI tests** → **Run workflow**.
+
+Результаты:
+- **Последний отчёт из `master`** — https://nastia-lucky.github.io/playwright-c-/ (GitHub Pages, публикуется и при упавших тестах);
+- **отчёт любого прогона (в т.ч. PR)** — артефакт `test-results` внизу страницы прогона: Extent-отчёт, скриншоты, логи (хранится 14 дней).
+
 ## Структура проекта
 
 ```
