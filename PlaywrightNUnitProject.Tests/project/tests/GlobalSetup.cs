@@ -63,13 +63,21 @@ internal class GlobalSetup
         XmlConfigurator.Configure(LogManager.GetRepository(Assembly.GetExecutingAssembly()), configFile);
     }
 
+    /// <summary>
+    /// Очищает содержимое папки, саму папку не удаляет: в Docker reports/screenshots/logs
+    /// подключены с хоста (volume), и удалить точку монтирования нельзя ("Device or resource busy").
+    /// </summary>
     private static void CleanFolder(string folderName)
     {
-        string path = Path.Combine(ProjectRoot, folderName);
-        if (Directory.Exists(path))
+        var dir = new DirectoryInfo(Path.Combine(ProjectRoot, folderName));
+        dir.Create();
+        foreach (FileInfo file in dir.GetFiles())
         {
-            Directory.Delete(path, recursive: true);
+            file.Delete();
         }
-        Directory.CreateDirectory(path);
+        foreach (DirectoryInfo subDir in dir.GetDirectories())
+        {
+            subDir.Delete(recursive: true);
+        }
     }
 }
