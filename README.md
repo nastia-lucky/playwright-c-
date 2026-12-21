@@ -50,6 +50,7 @@ dotnet test --filter "Category=smoke"         # по категории: smoke |
 
 | Что | Переменная окружения | NUnit-параметр | По умолчанию |
 |---|---|---|---|
+| Браузер (`chrome` / `firefox`) | `BROWSER=firefox` | `-- 'TestRunParameters.Parameter(name="browser", value="firefox")'` | `browser` из `appsettings.json` → `chrome` |
 | Окружение | `TEST_ENV=stage` | `-- 'TestRunParameters.Parameter(name="env", value="stage")'` | `env` из `appsettings.json` → `qa` |
 | Headless | `HEADLESS=false` | `-- 'TestRunParameters.Parameter(name="headless", value="false")'` | `true` |
 | Число потоков | `TEST_WORKERS=2` | `-- NUnit.NumberOfTestWorkers=2` | число ядер CPU |
@@ -60,13 +61,38 @@ dotnet test --filter "Category=smoke"         # по категории: smoke |
 HEADLESS=false dotnet test                    # с видимым браузером
 TEST_ENV=stage dotnet test                    # против stage
 TEST_WORKERS=1 dotnet test                    # последовательно
+BROWSER=firefox dotnet test                   # в Firefox
 PWDEBUG=1 dotnet test                         # пошаговая отладка в Playwright Inspector
 ```
 
-Браузер (`chrome` | `firefox`) задаётся в `project/resources/appsettings.json`.
+Значения по умолчанию (`browser`, `env`) лежат в `project/resources/appsettings.json`.
 
 > `test.runsettings`, `HEADED=1` и `-- Playwright.BrowserName=...` на эти тесты **не влияют**:
 > браузер создаётся вручную в `BaseTest`, а не через `PageTest` из Microsoft.Playwright.NUnit.
+
+## Запуск в Docker
+
+Нужен только Docker — .NET и браузеры уже внутри образа (`Dockerfile` в корне репозитория).
+
+```bash
+# сборка образа (повторная сборка после правки тестов — секунды, браузеры берутся из кэша)
+docker build -t carwale-tests .
+
+# запуск; все -e и --filter необязательные
+docker run --rm --ipc=host --init \
+  -e BROWSER=firefox \
+  -e TEST_ENV=stage \
+  -e TEST_WORKERS=2 \
+  -v "$PWD/PlaywrightNUnitProject.Tests/reports:/src/PlaywrightNUnitProject.Tests/reports" \
+  -v "$PWD/PlaywrightNUnitProject.Tests/screenshots:/src/PlaywrightNUnitProject.Tests/screenshots" \
+  -v "$PWD/PlaywrightNUnitProject.Tests/logs:/src/PlaywrightNUnitProject.Tests/logs" \
+  carwale-tests --filter "Category=smoke"
+```
+
+- Параметры те же, что при обычном запуске: `BROWSER`, `TEST_ENV`, `TEST_WORKERS`; аргументы после имени образа уходят в `dotnet test`.
+- В контейнере браузер всегда headless; `HEADLESS=false` и `PWDEBUG=1` там не работают — для отладки запускайте тесты локально.
+- `--ipc=host` и `--init` обязательны: без них Chromium может падать или оставлять зависшие процессы.
+- Отчёт, скриншоты и лог появятся в тех же папках, что и при локальном запуске.
 
 ## Результаты прогона
 

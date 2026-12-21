@@ -59,7 +59,11 @@ namespace PlaywrightNUnitProject.project.tests
             headless = ParseHeadless(TestContext.Parameters.Get("headless")
                                      ?? Environment.GetEnvironmentVariable("HEADLESS"));
 
-            browserType = configuration["AppSettings:browser"];
+            // Браузер: NUnit-параметр "browser" → переменная BROWSER → AppSettings:browser → chrome.
+            browserType = TestContext.Parameters.Get("browser")
+                          ?? Environment.GetEnvironmentVariable("BROWSER")
+                          ?? configuration["AppSettings:browser"]
+                          ?? "chrome";
             testsiteurl = configuration["AppSettings:testsiteurl"];
         }
 

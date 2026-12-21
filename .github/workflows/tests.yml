@@ -77,6 +77,54 @@ jobs:
         with:
           path: site
 
+  # Проверка Docker-образа: собрать его и прогнать smoke-тесты внутри контейнера.
+  # Работает параллельно с основной задачей `test` и пока на публикацию отчёта не влияет.
+  docker-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+
+    env:
+      RESULTS: ${{ github.workspace }}/PlaywrightNUnitProject.Tests
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      # load: true — образ остаётся в локальном Docker раннера для `docker run`;
+      # кэш слоёв (в т.ч. тяжёлого слоя с браузерами) хранится в кэше GitHub Actions.
+      - name: Build image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: carwale-tests:ci
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Run smoke tests in container
+        run: |
+          mkdir -p "$RESULTS/reports" "$RESULTS/screenshots" "$RESULTS/logs"
+          docker run --rm --ipc=host --init \
+            -v "$RESULTS/reports:/src/PlaywrightNUnitProject.Tests/reports" \
+            -v "$RESULTS/screenshots:/src/PlaywrightNUnitProject.Tests/screenshots" \
+            -v "$RESULTS/logs:/src/PlaywrightNUnitProject.Tests/logs" \
+            carwale-tests:ci --filter "Category=smoke"
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: test-results-docker
+          path: |
+            PlaywrightNUnitProject.Tests/reports/
+            PlaywrightNUnitProject.Tests/screenshots/
+            PlaywrightNUnitProject.Tests/logs/
+          if-no-files-found: ignore
+          retention-days: 14
+
   publish-report:
     needs: test
     # публикуем и при упавших тестах — отчёт как раз тогда нужнее всего
